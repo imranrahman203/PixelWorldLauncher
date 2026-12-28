@@ -3,7 +3,11 @@ name: Build Android APK
 on:
   push:
     branches: [main, master]
+    tags: ["v*"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -38,3 +42,30 @@ jobs:
           name: PixelWorldLauncher-apk
           path: build/PixelWorldLauncher.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release with direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.0"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/PixelWorldLauncher.apk --clobber
+          else
+            gh release create "$TAG" build/PixelWorldLauncher.apk \
+              --title "Pixel World Launcher $TAG" \
+              --notes "Retro 8-bit platformer-inspired Android Home Launcher!
+
+          ### Direct Download
+          Tap **PixelWorldLauncher.apk** below on your Android phone to download and install directly.
+
+          ### Highlights
+          - **4 Animated Worlds**: 1-1 Overworld, 1-2 Underground, 1-3 Starlight Night, 1-4 Lava Castle
+          - **Interactive Home Screen**: Hero physics, bouncy ? blocks (Apps, Torch, World, SFX), drifting bonus stars, and hidden 1-UP mushroom block
+          - **Bonus Stage App Drawer**: Warp-pipe iris transition, live search, smooth fling scroll, dock pinning, and toggleable 8-bit pixel icons
+          - **8-Bit Chiptune SFX**: Synthesized via AudioTrack (no external files)
+          - **Android Compatibility**: API 26–35 (Android 8.0 – 15), tiny 45 KB signed APK" \
+              --latest
+          fi
